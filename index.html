@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sykehuspartner Stigespill</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 5px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .board-wrapper {
+            position: relative;
+            padding: 50px;
+        }
+
+        .side-label {
+            position: absolute;
+            font-size: 16px;
+            color: rgba(255,255,255,0.9);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .side-label.top {
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .side-label.bottom {
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .side-label.left {
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+        }
+
+        .side-label.right {
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%) rotate(90deg);
+        }
+
+        #gameCanvas {
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+            width: 320px;
+        }
+
+        .dice-container {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .dice {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border: 4px solid #333;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            font-weight: bold;
+            margin: 0 auto 20px;
+            cursor: pointer;
+            transition: transform 0.3s;
+            user-select: none;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .dice:hover {
+            transform: rotate(10deg) scale(1.1);
+        }
+
+        .dice.rolling {
+            animation: roll 0.5s ease-out;
+        }
+
+        @keyframes roll {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(90deg); }
+            50% { transform: rotate(180deg); }
+            75% { transform: rotate(270deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .roll-btn {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .roll-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .roll-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .players-info {
+            margin-bottom: 25px;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .player-info.active {
+            background: #f0f0f0;
+            border-left: 5px solid;
+            transform: translateX(5px);
+        }
+
+        .player-info.p1.active {
+            border-color: #e74c3c;
+        }
+
+        .player-info.p2.active {
+            border-color: #3498db;
+        }
+
+        .player-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .player-dot.p1 {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+        }
+
+        .player-dot.p2 {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+        }
+
+        .player-dot.p3 {
+            background: linear-gradient(145deg, #2ecc71, #27ae60);
+        }
+
+        .player-dot.p4 {
+            background: linear-gradient(145deg, #f39c12, #d68910);
+        }
+
+        .add-player-btn {
+            background: linear-gradient(145deg, #95a5a6, #7f8c8d);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .add-player-btn:hover {
+            background: linear-gradient(145deg, #7f8c8d, #6c7a7d);
+            transform: translateY(-2px);
+        }
+
+        .add-player-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .player-pos {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .message {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-top: 20px;
+            min-height: 60px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message.winner {
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            font-weight: bold;
+            font-size: 18px;
+            animation: pulse 1s infinite;
+        }
+
+        .message.too-high {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            animation: blink 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes blink {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 25px rgba(231, 76, 60, 0.9);
+            }
+        }
+
+        .reset-btn {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(231, 76, 60, 0.4);
+        }
+
+        .legend {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .legend h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .legend-icon {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Sykehuspartner Stigespill</h1>
+    <p class="subtitle">Kast terningen og nå målet!</p>
+
+    <div class="game-container">
+        <div class="board-wrapper">
+            <canvas id="gameCanvas" width="700" height="700"></canvas>
+        </div>
+
+        <div class="controls">
+            <div class="players-info" id="players-info">
+            </div>
+            <button class="add-player-btn" id="add-player-btn" onclick="addPlayer()">+ Legg til spiller</button>
+
+            <div class="dice-container">
+                <div class="dice" id="dice" onclick="rollDice()">?</div>
+                <button class="roll-btn" id="roll-btn" onclick="rollDice()">Kast terning</button>
+            </div>
+
+            <div class="message" id="message">Spiller 1 starter! Kast terningen.</div>
+
+            <button class="reset-btn" onclick="resetGame()">Start på nytt</button>
+
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const BOARD_SIZE = 4;
+        const CELL_SIZE = canvas.width / BOARD_SIZE;
+        const CELL_PADDING = 8;
+
+        // Horisontal slange-mønster brett layout
+        // Start nederst til venstre, gå mot høyre, opp, mot venstre, osv.
+        //
+        // Grid:
+        // 16    15    14    13    ← Rad 0 (topp, høyre til venstre)
+        // 9     10    11    12    ← Rad 1 (venstre til høyre)
+        // 8     7     6     5     ← Rad 2 (høyre til venstre)
+        // 1     2     3     4     ← Rad 3 (bunn, venstre til høyre)
+
+        const cellTexts = {
+            1: "START",
+            2: "Lokalservice hjelper deg",
+            16: "MÅL"
+        };
+
+        // Slanger: fra -> til (sklir ned)
+        // headOffset: { x, y } for å justere hodet
+        const snakes = {
+            5: { to: 4, color: '#3498db', text: 'Vent på tilbud' },
+            10: { to: 3, color: '#f1c40f', text: 'Bytte prosjektleder', headOffset: { x: 50, y: 50 } },
+            11: { to: 6, color: '#9b59b6', text: 'Ny konsulent' },
+            13: { to: 12, color: '#e67e22', text: 'Feil portåpning' },
+            14: { to: 8, color: '#e74c3c', text: 'Ny LD og ROS' },
+            15: { to: 9, color: '#1abc9c', text: 'Ny brannmursåpning' }
+        };
+
+        // Stiger: fra -> til (klatrer opp)
+        const ladders = {
+            2: { to: 7, color: '#8B4513', text: 'Lokalservice hjelper deg' }
+        };
+
+        // Spillerfarger
+        const playerColors = [
+            { main: '#e74c3c', light: '#ff7675' },
+            { main: '#3498db', light: '#74b9ff' },
+            { main: '#27ae60', light: '#55efc4' },
+            { main: '#f39c12', light: '#ffeaa7' }
+        ];
+
+        // Spillere
+        let players = [
+            { position: 1, color: '#e74c3c', lightColor: '#ff7675', name: 'Spiller 1' },
+            { position: 1, color: '#3498db', lightColor: '#74b9ff', name: 'Spiller 2' }
+        ];
+        let currentPlayer = 0;
+        let isAnimating = false;
+        let gameOver = false;
+        let gameStarted = false;
+
+        // Legg til spiller
+        function addPlayer() {
+            if (players.length >= 4 || gameStarted) return;
+
+            const colors = playerColors[players.length];
+            players.push({
+                position: 1,
+                color: colors.main,
+                lightColor: colors.light,
+                name: `Spiller ${players.length + 1}`
+            });
+
+            renderPlayerList();
+            drawBoard();
+
+            if (players.length >= 4) {
+                document.getElementById('add-player-btn').disabled = true;
+            }
+        }
+
+        // Render spillerliste
+        function renderPlayerList() {
+            const container = document.getElementById('players-info');
+            container.innerHTML = '';
+
+            players.forEach((player, index) => {
+                const div = document.createElement('div');
+                div.className = `player-info p${index + 1}${index === currentPlayer ? ' active' : ''}`;
+                div.id = `player${index + 1}-info`;
+                div.innerHTML = `
+                    <div class="player-dot p${index + 1}"></div>
+                    <div>
+                        <div class="player-name">${player.name}</div>
+                        <div class="player-pos">Rute <span id="p${index + 1}-pos">${player.position}</span></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Konverter rutenummer til grid-posisjon (row, col) og pixel-koordinater
+        function getGridPos(num) {
+            // Horisontal slange-mønster
+            // Rad 3 (bunn): 1-4 venstre til høyre
+            // Rad 2: 5-8 høyre til venstre
+            // Rad 1: 9-12 venstre til høyre
+            // Rad 0 (topp): 13-16 høyre til venstre
+            if (num >= 1 && num <= 4) {
+                return { row: 3, col: num - 1 };
+            } else if (num >= 5 && num <= 8) {
+                return { row: 2, col: 8 - num };
+            } else if (num >= 9 && num <= 12) {
+                return { row: 1, col: num - 9 };
+            } else if (num >= 13 && num <= 16) {
+                return { row: 0, col: 16 - num };
+            }
+            return { row: 0, col: 0 };
+        }
+
+        function getCoords(num) {
+            const grid = getGridPos(num);
+            const x = grid.col * CELL_SIZE + CELL_SIZE / 2;
+            const y = grid.row * CELL_SIZE + CELL_SIZE / 2;
+            return { x, y, row: grid.row, col: grid.col };
+        }
+
+        function getCellTopLeft(num) {
+            const grid = getGridPos(num);
+            return {
+                x: grid.col * CELL_SIZE,
+                y: grid.row * CELL_SIZE
+            };
+        }
+
+        // Tegn celle bakgrunn
+        function drawCellBackground(num) {
+            const topLeft = getCellTopLeft(num);
+            const x = topLeft.x;
+            const y = topLeft.y;
+
+            let gradient;
+            if (num === 1) {
+                gradient = ctx.createLinearGradient(x, y, x + CELL_SIZE, y + CELL_SIZE);
+                gradient.addColorStop(0, '#90EE90');
+                gradient.addColorStop(1, '#32CD32');
+            } else if (num === 16) {
+                gradient = ctx.createLinearGradient(x, y, x + CELL_SIZE, y + CELL_SIZE);
+                gradient.addColorStop(0, '#FFD700');
+                gradient.addColorStop(1, '#FFA500');
+            } else if (snakes[num]) {
+                gradient = ctx.createLinearGradient(x, y, x + CELL_SIZE, y + CELL_SIZE);
+                gradient.addColorStop(0, '#ffdddd');
+                gradient.addColorStop(1, '#ffcccc');
+            } else if (ladders[num]) {
+                gradient = ctx.createLinearGradient(x, y, x + CELL_SIZE, y + CELL_SIZE);
+                gradient.addColorStop(0, '#ddffdd');
+                gradient.addColorStop(1, '#ccffcc');
+            } else {
+                gradient = ctx.createLinearGradient(x, y, x + CELL_SIZE, y + CELL_SIZE);
+                gradient.addColorStop(0, '#a8c0ff');
+                gradient.addColorStop(1, '#8f9fd4');
+            }
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.roundRect(x + CELL_PADDING, y + CELL_PADDING,
+                         CELL_SIZE - CELL_PADDING * 2, CELL_SIZE - CELL_PADDING * 2, 12);
+            ctx.fill();
+        }
+
+        // Tegn celle tekst (nummer og beskrivelse)
+        function drawCellText(num) {
+            const topLeft = getCellTopLeft(num);
+            const x = topLeft.x;
+            const y = topLeft.y;
+
+            // Celle-nummer med bakgrunn for lesbarhet
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath();
+            ctx.roundRect(x + CELL_PADDING + 6, y + CELL_PADDING + 6, 38, 34, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 28px Segoe UI';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(num, x + CELL_PADDING + 12, y + CELL_PADDING + 10);
+
+            // Tekst med bakgrunn
+            if (cellTexts[num]) {
+                const text = cellTexts[num];
+                const words = text.split(' ');
+                let line = '';
+                let lines = [];
+
+                ctx.font = '13px Segoe UI';
+                for (let word of words) {
+                    const testLine = line + word + ' ';
+                    if (ctx.measureText(testLine).width > CELL_SIZE - 24) {
+                        lines.push(line.trim());
+                        line = word + ' ';
+                    } else {
+                        line = testLine;
+                    }
+                }
+                lines.push(line.trim());
+
+                // Tegn bakgrunn bak teksten
+                const lineHeight = 16;
+                const textHeight = lines.length * lineHeight + 8;
+                const textY = y + CELL_SIZE - CELL_PADDING - textHeight;
+
+                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx.beginPath();
+                ctx.roundRect(x + CELL_PADDING + 4, textY, CELL_SIZE - CELL_PADDING * 2 - 8, textHeight, 6);
+                ctx.fill();
+
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 13px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+
+                lines.forEach((l, i) => {
+                    ctx.fillText(l, x + CELL_SIZE / 2, textY + 4 + i * lineHeight);
+                });
+            }
+        }
+
+        // Tegn SVG-aktig stige
+        function drawLadder(from, to, color) {
+            const start = getCoords(from);
+            const end = getCoords(to);
+
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            const angle = Math.atan2(dy, dx);
+
+            const width = 40;
+            const rungSpacing = 35;
+            const numRungs = Math.floor(length / rungSpacing);
+
+            ctx.save();
+            ctx.translate(start.x, start.y);
+            ctx.rotate(angle);
+
+            // Skygge
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 3;
+
+            // Sidestolper
+            const darkColor = color;
+            const lightColor = '#DEB887';
+
+            ctx.strokeStyle = darkColor;
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(0, -width / 2);
+            ctx.lineTo(length, -width / 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(0, width / 2);
+            ctx.lineTo(length, width / 2);
+            ctx.stroke();
+
+            // Trinn
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = lightColor;
+            ctx.lineWidth = 7;
+
+            for (let i = 1; i <= numRungs; i++) {
+                const xPos = (i / (numRungs + 1)) * length;
+                ctx.beginPath();
+                ctx.moveTo(xPos, -width / 2 + 5);
+                ctx.lineTo(xPos, width / 2 - 5);
+                ctx.stroke();
+            }
+
+            // Høylys på stolper
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(5, -width / 2 + 3);
+            ctx.lineTo(length - 5, -width / 2 + 3);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Tegn grønn pil (stige)
+        function drawGreenArrow(from, to) {
+            const start = getCoords(from);
+            const end = getCoords(to);
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 8;
+
+            // Gradient for pilen
+            const gradient = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+            gradient.addColorStop(0, '#27ae60');
+            gradient.addColorStop(0.5, '#2ecc71');
+            gradient.addColorStop(1, '#27ae60');
+
+            // Beregn kurve
+            const midX = (start.x + end.x) / 2;
+            const midY = (start.y + end.y) / 2;
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+
+            // Kontrollpunkt for kurven (bøy til siden)
+            const perpX = -dy * 0.3;
+            const perpY = dx * 0.3;
+            const cpX = midX + perpX;
+            const cpY = midY + perpY;
+
+            // Tegn kurvet pil-kropp
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 20;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.quadraticCurveTo(cpX, cpY, end.x, end.y);
+            ctx.stroke();
+
+            // Lysere stripe
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.quadraticCurveTo(cpX - 5, cpY - 5, end.x, end.y);
+            ctx.stroke();
+
+            ctx.shadowColor = 'transparent';
+
+            // Pilhode
+            const angle = Math.atan2(end.y - cpY, end.x - cpX);
+            const arrowSize = 25;
+
+            ctx.fillStyle = '#27ae60';
+            ctx.beginPath();
+            ctx.moveTo(end.x, end.y);
+            ctx.lineTo(
+                end.x - arrowSize * Math.cos(angle - Math.PI / 6),
+                end.y - arrowSize * Math.sin(angle - Math.PI / 6)
+            );
+            ctx.lineTo(
+                end.x - arrowSize * Math.cos(angle + Math.PI / 6),
+                end.y - arrowSize * Math.sin(angle + Math.PI / 6)
+            );
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Tegn SVG-aktig slange
+        function drawSnake(from, to, color, text, headOffset) {
+            const start = getCoords(from);
+            const end = getCoords(to);
+
+            // Juster startposisjon hvis headOffset er angitt
+            if (headOffset) {
+                start.x += headOffset.x;
+                start.y += headOffset.y;
+            }
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetX = 2;
+            ctx.shadowOffsetY = 2;
+
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const length = Math.sqrt(dx * dx + dy * dy);
+
+            // Slangekropp med gradient
+            const gradient = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+            const darkerColor = shadeColor(color, -20);
+            const lighterColor = shadeColor(color, 20);
+            gradient.addColorStop(0, lighterColor);
+            gradient.addColorStop(0.5, color);
+            gradient.addColorStop(1, darkerColor);
+
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 28;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Tegn bølgete slangekropp med bezier-kurver
+            const numWaves = 2;
+            const amplitude = 35;
+            const points = [];
+
+            for (let i = 0; i <= numWaves * 4; i++) {
+                const t = i / (numWaves * 4);
+                const baseX = start.x + dx * t;
+                const baseY = start.y + dy * t;
+
+                // Vinkelrett offset for bølge
+                const perpX = -dy / length;
+                const perpY = dx / length;
+                const wave = Math.sin(t * Math.PI * numWaves) * amplitude;
+
+                points.push({
+                    x: baseX + perpX * wave,
+                    y: baseY + perpY * wave
+                });
+            }
+
+            // Tegn smooth kurve gjennom punktene
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length - 1; i++) {
+                const xc = (points[i].x + points[i + 1].x) / 2;
+                const yc = (points[i].y + points[i + 1].y) / 2;
+                ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+            }
+            ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+            ctx.stroke();
+
+            // Mørkere underside
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x + 3, points[0].y + 3);
+            for (let i = 1; i < points.length - 1; i++) {
+                const xc = (points[i].x + points[i + 1].x) / 2 + 3;
+                const yc = (points[i].y + points[i + 1].y) / 2 + 3;
+                ctx.quadraticCurveTo(points[i].x + 3, points[i].y + 3, xc, yc);
+            }
+            ctx.stroke();
+
+            ctx.shadowColor = 'transparent';
+
+            // Tegn tekst langs slangen
+            if (text) {
+                const midIndex = Math.floor(points.length / 2);
+                const midPoint = points[midIndex];
+                const prevPoint = points[midIndex - 1] || points[midIndex];
+                const nextPoint = points[midIndex + 1] || points[midIndex];
+
+                const textAngle = Math.atan2(nextPoint.y - prevPoint.y, nextPoint.x - prevPoint.x);
+
+                ctx.save();
+                ctx.translate(midPoint.x, midPoint.y);
+
+                // Roter teksten, men sørg for at den er lesbar (ikke opp-ned)
+                let adjustedAngle = textAngle;
+                if (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2) {
+                    adjustedAngle += Math.PI;
+                }
+                ctx.rotate(adjustedAngle);
+
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 11px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Tegn tekst med outline for bedre lesbarhet
+                ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+                ctx.lineWidth = 3;
+                ctx.strokeText(text, 0, 0);
+                ctx.fillText(text, 0, 0);
+
+                ctx.restore();
+            }
+
+            // Slangehode
+            const headAngle = Math.atan2(points[1].y - points[0].y, points[1].x - points[0].x);
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.ellipse(start.x, start.y, 26, 18, headAngle, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Øyne
+            const eyeOffset = 8;
+            const eyeAngle = headAngle - Math.PI / 2;
+            const eye1X = start.x + Math.cos(eyeAngle) * eyeOffset - Math.cos(headAngle) * 5;
+            const eye1Y = start.y + Math.sin(eyeAngle) * eyeOffset - Math.sin(headAngle) * 5;
+            const eye2X = start.x - Math.cos(eyeAngle) * eyeOffset - Math.cos(headAngle) * 5;
+            const eye2Y = start.y - Math.sin(eyeAngle) * eyeOffset - Math.sin(headAngle) * 5;
+
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(eye1X, eye1Y, 7, 0, Math.PI * 2);
+            ctx.arc(eye2X, eye2Y, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(eye1X + Math.cos(headAngle) * 2, eye1Y + Math.sin(headAngle) * 2, 4, 0, Math.PI * 2);
+            ctx.arc(eye2X + Math.cos(headAngle) * 2, eye2Y + Math.sin(headAngle) * 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tunge
+            const tongueStartX = start.x + Math.cos(headAngle) * 20;
+            const tongueStartY = start.y + Math.sin(headAngle) * 20;
+
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(tongueStartX, tongueStartY);
+            ctx.lineTo(tongueStartX + Math.cos(headAngle) * 15, tongueStartY + Math.sin(headAngle) * 15);
+            ctx.lineTo(tongueStartX + Math.cos(headAngle - 0.4) * 22, tongueStartY + Math.sin(headAngle - 0.4) * 22);
+            ctx.moveTo(tongueStartX + Math.cos(headAngle) * 15, tongueStartY + Math.sin(headAngle) * 15);
+            ctx.lineTo(tongueStartX + Math.cos(headAngle + 0.4) * 22, tongueStartY + Math.sin(headAngle + 0.4) * 22);
+            ctx.stroke();
+
+            // Hale
+            const lastPoint = points[points.length - 1];
+            const tailAngle = Math.atan2(
+                lastPoint.y - points[points.length - 2].y,
+                lastPoint.x - points[points.length - 2].x
+            );
+
+            ctx.strokeStyle = darkerColor;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(lastPoint.x, lastPoint.y);
+            ctx.quadraticCurveTo(
+                lastPoint.x + Math.cos(tailAngle + 0.5) * 20,
+                lastPoint.y + Math.sin(tailAngle + 0.5) * 20,
+                lastPoint.x + Math.cos(tailAngle) * 25,
+                lastPoint.y + Math.sin(tailAngle) * 25
+            );
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Hjelpefunksjon for å justere farge
+        function shadeColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (0x1000000 +
+                (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255)
+            ).toString(16).slice(1);
+        }
+
+        // Tegn spillerbrikke
+        function drawPlayer(playerIndex, position) {
+            const coords = getCoords(position);
+            const player = players[playerIndex];
+
+            // Offset for å unngå overlapping (2x2 grid innenfor cellen)
+            const offsets = [
+                { x: -20, y: -20 },
+                { x: 20, y: -20 },
+                { x: -20, y: 20 },
+                { x: 20, y: 20 }
+            ];
+            const offset = offsets[playerIndex];
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.4)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 2;
+            ctx.shadowOffsetY = 2;
+
+            const gradient = ctx.createRadialGradient(
+                coords.x + offset.x - 3, coords.y + offset.y - 3, 0,
+                coords.x + offset.x, coords.y + offset.y, 20
+            );
+            gradient.addColorStop(0, player.lightColor || '#ffffff');
+            gradient.addColorStop(1, player.color);
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(coords.x + offset.x, coords.y + offset.y, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 16px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(playerIndex + 1, coords.x + offset.x, coords.y + offset.y);
+
+            ctx.restore();
+        }
+
+        // Tegn hele brettet (excludePlayer: spiller som ikke skal tegnes, f.eks. under animasjon)
+        function drawBoard(excludePlayer = -1) {
+            // Bakgrunn
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Brett-bakgrunn
+            const boardGradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            boardGradient.addColorStop(0, '#2c3e50');
+            boardGradient.addColorStop(1, '#1a252f');
+            ctx.fillStyle = boardGradient;
+            ctx.beginPath();
+            ctx.roundRect(5, 5, canvas.width - 10, canvas.height - 10, 15);
+            ctx.fill();
+
+            // Tegn celle-bakgrunner først
+            for (let i = 1; i <= 16; i++) {
+                drawCellBackground(i);
+            }
+
+            // Tegn stiger
+            for (const [from, data] of Object.entries(ladders)) {
+                drawLadder(parseInt(from), data.to, data.color);
+            }
+
+            // Tegn slanger
+            for (const [from, data] of Object.entries(snakes)) {
+                drawSnake(parseInt(from), data.to, data.color, data.text, data.headOffset);
+            }
+
+            // Tegn celle-tekst oppå slanger/stiger
+            for (let i = 1; i <= 16; i++) {
+                drawCellText(i);
+            }
+
+            // Tegn spillere (unntatt den som animeres)
+            players.forEach((player, index) => {
+                if (index !== excludePlayer) {
+                    drawPlayer(index, player.position);
+                }
+            });
+        }
+
+        // Audio context for lydeffekter
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        // Spill skummel slangelyd
+        function playSnakeSound() {
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+
+            // Lag en fallende, uhyggelig tone
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+
+            // Oscillator 1 - hovedtone som faller
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(400, now);
+            osc1.frequency.exponentialRampToValueAtTime(80, now + 0.8);
+
+            // Oscillator 2 - dissonant undertone
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(150, now);
+            osc2.frequency.exponentialRampToValueAtTime(40, now + 0.8);
+
+            // Filter for mer uhyggelig lyd
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(800, now);
+            filter.frequency.exponentialRampToValueAtTime(200, now + 0.8);
+            filter.Q.value = 10;
+
+            // Volum med fade out
+            gainNode.gain.setValueAtTime(0.3, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+
+            // Koble sammen
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(ctx.destination);
+
+            // Start og stopp
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.8);
+            osc2.stop(now + 0.8);
+        }
+
+        // Spill glad stigelyd
+        function playLadderSound() {
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+
+            // Lag en stigende, glad tone
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.4);
+        }
+
+        // Vis melding
+        function showMessage(text, type = 'normal') {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            if (type === 'winner') {
+                msg.className = 'message winner';
+            } else if (type === 'too-high') {
+                msg.className = 'message too-high';
+            } else {
+                msg.className = 'message';
+            }
+        }
+
+        // Vis stor tekst på midten av brettet
+        async function showBigText(text, color, duration = 2000) {
+            const startTime = performance.now();
+
+            return new Promise(resolve => {
+                function animate(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+
+                    // Tegn brettet først
+                    drawBoard();
+
+                    // Fade in/out effekt
+                    let alpha;
+                    if (progress < 0.2) {
+                        alpha = progress / 0.2;
+                    } else if (progress > 0.8) {
+                        alpha = (1 - progress) / 0.2;
+                    } else {
+                        alpha = 1;
+                    }
+
+                    // Pulserende størrelse
+                    const scale = 1 + Math.sin(progress * Math.PI * 2) * 0.05;
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+
+                    // Tegn halvgjennomsiktig bakgrunn
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.fillRect(50, canvas.height / 2 - 60, canvas.width - 100, 120);
+
+                    // Tegn tekst
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+                    ctx.scale(scale, scale);
+
+                    ctx.fillStyle = color;
+                    ctx.font = 'bold 36px Segoe UI';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    // Tekstskygge
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetX = 3;
+                    ctx.shadowOffsetY = 3;
+
+                    ctx.fillText(text.toUpperCase(), 0, 0);
+
+                    ctx.restore();
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        drawBoard();
+                        resolve();
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            });
+        }
+
+        // Smooth easing funksjon
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        // Animer smooth bevegelse mellom to punkter
+        async function animateSmoothMove(playerIndex, fromPos, toPos, duration = 400) {
+            const startCoords = getCoords(fromPos);
+            const endCoords = getCoords(toPos);
+            const startTime = performance.now();
+
+            return new Promise(resolve => {
+                function animate(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easedProgress = easeInOutCubic(progress);
+
+                    // Beregn mellomposisjon
+                    const currentX = startCoords.x + (endCoords.x - startCoords.x) * easedProgress;
+                    const currentY = startCoords.y + (endCoords.y - startCoords.y) * easedProgress;
+
+                    // Tegn brettet uten spilleren som animeres
+                    drawBoard(playerIndex);
+
+                    // Tegn spilleren på den animerte posisjonen
+                    const player = players[playerIndex];
+                    const offsets = [
+                        { x: -20, y: -20 },
+                        { x: 20, y: -20 },
+                        { x: -20, y: 20 },
+                        { x: 20, y: 20 }
+                    ];
+                    const offset = offsets[playerIndex];
+
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0,0,0,0.4)';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetX = 2;
+                    ctx.shadowOffsetY = 2;
+
+                    // Legg til litt "hopp" effekt
+                    const jumpHeight = Math.sin(progress * Math.PI) * 15;
+
+                    const gradient = ctx.createRadialGradient(
+                        currentX + offset.x - 3, currentY + offset.y - jumpHeight - 3, 0,
+                        currentX + offset.x, currentY + offset.y - jumpHeight, 20
+                    );
+                    gradient.addColorStop(0, player.lightColor || '#ffffff');
+                    gradient.addColorStop(1, player.color);
+
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(currentX + offset.x, currentY + offset.y - jumpHeight, 20, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 16px Segoe UI';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(playerIndex + 1, currentX + offset.x, currentY + offset.y - jumpHeight);
+
+                    ctx.restore();
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        players[playerIndex].position = toPos;
+                        drawBoard();
+                        resolve();
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            });
+        }
+
+        // Animer spillerflytting steg for steg
+        async function animateMove(playerIndex, from, to) {
+            const steps = Math.abs(to - from);
+            const direction = to > from ? 1 : -1;
+
+            for (let i = 1; i <= steps; i++) {
+                const fromStep = from + ((i - 1) * direction);
+                const toStep = from + (i * direction);
+                await animateSmoothMove(playerIndex, fromStep, toStep, 300);
+                await new Promise(r => setTimeout(r, 100));
+            }
+        }
+
+        // Animer slange/stige-bevegelse (raskere, mer dramatisk)
+        async function animateSlideMove(playerIndex, from, to) {
+            const startCoords = getCoords(from);
+            const endCoords = getCoords(to);
+            const duration = 600;
+            const startTime = performance.now();
+
+            return new Promise(resolve => {
+                function animate(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easedProgress = easeInOutCubic(progress);
+
+                    // Beregn mellomposisjon langs en kurve
+                    const midX = (startCoords.x + endCoords.x) / 2;
+                    const midY = (startCoords.y + endCoords.y) / 2;
+
+                    // Bezier-kurve for mer dramatisk bevegelse
+                    const t = easedProgress;
+                    const curveOffset = Math.sin(progress * Math.PI) * 50;
+
+                    const currentX = (1-t)*(1-t)*startCoords.x + 2*(1-t)*t*(midX + curveOffset) + t*t*endCoords.x;
+                    const currentY = (1-t)*(1-t)*startCoords.y + 2*(1-t)*t*midY + t*t*endCoords.y;
+
+                    drawBoard(playerIndex);
+
+                    const player = players[playerIndex];
+                    const offsets = [
+                        { x: -20, y: -20 },
+                        { x: 20, y: -20 },
+                        { x: -20, y: 20 },
+                        { x: 20, y: 20 }
+                    ];
+                    const offset = offsets[playerIndex];
+
+                    // Roter spilleren litt under bevegelsen
+                    const rotation = Math.sin(progress * Math.PI * 2) * 0.3;
+                    const scale = 1 + Math.sin(progress * Math.PI) * 0.2;
+
+                    ctx.save();
+                    ctx.translate(currentX + offset.x, currentY + offset.y);
+                    ctx.rotate(rotation);
+                    ctx.scale(scale, scale);
+
+                    ctx.shadowColor = 'rgba(0,0,0,0.4)';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetX = 2;
+                    ctx.shadowOffsetY = 2;
+
+                    const gradient = ctx.createRadialGradient(-3, -3, 0, 0, 0, 20);
+                    gradient.addColorStop(0, player.lightColor || '#ffffff');
+                    gradient.addColorStop(1, player.color);
+
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 16px Segoe UI';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(playerIndex + 1, 0, 0);
+
+                    ctx.restore();
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        players[playerIndex].position = to;
+                        drawBoard();
+                        resolve();
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            });
+        }
+
+        // Kast terning
+        async function rollDice() {
+            if (isAnimating || gameOver) return;
+
+            // Deaktiver "legg til spiller" når spillet starter
+            if (!gameStarted) {
+                gameStarted = true;
+                document.getElementById('add-player-btn').disabled = true;
+            }
+
+            isAnimating = true;
+            const dice = document.getElementById('dice');
+            const rollBtn = document.getElementById('roll-btn');
+
+            dice.classList.add('rolling');
+            rollBtn.disabled = true;
+
+            for (let i = 0; i < 10; i++) {
+                await new Promise(r => setTimeout(r, 50));
+                dice.textContent = Math.floor(Math.random() * 6) + 1;
+            }
+
+            const roll = Math.floor(Math.random() * 6) + 1;
+            dice.textContent = roll;
+            dice.classList.remove('rolling');
+
+            await new Promise(r => setTimeout(r, 300));
+
+            const currentPos = players[currentPlayer].position;
+            let newPos = currentPos + roll;
+
+            if (newPos > 16) {
+                showMessage(`${roll}! For høyt - du trenger nøyaktig ${16 - currentPos} for å nå mål.`, 'too-high');
+                await new Promise(r => setTimeout(r, 5000));
+            } else {
+                showMessage(`${players[currentPlayer].name} kastet ${roll}!`);
+                await new Promise(r => setTimeout(r, 300));
+
+                await animateMove(currentPlayer, currentPos, newPos);
+
+                // Sjekk slanger
+                if (snakes[newPos]) {
+                    const snakeData = snakes[newPos];
+                    playSnakeSound();
+                    showMessage(`${players[currentPlayer].name} traff en slange!`);
+                    await showBigText(snakeData.text, snakeData.color, 1500);
+                    await animateSlideMove(currentPlayer, newPos, snakeData.to);
+                }
+
+                // Sjekk stiger
+                if (ladders[newPos]) {
+                    const ladderData = ladders[newPos];
+                    playLadderSound();
+                    showMessage(`${players[currentPlayer].name} fant en stige!`);
+                    await showBigText(ladderData.text || 'Stige!', '#27ae60', 1500);
+                    await animateSlideMove(currentPlayer, newPos, ladderData.to);
+                }
+
+                // Sjekk seier
+                if (players[currentPlayer].position === 16) {
+                    gameOver = true;
+                    showMessage(`${players[currentPlayer].name} vant spillet!`, 'winner');
+                    rollBtn.disabled = true;
+                    isAnimating = false;
+                    return;
+                }
+            }
+
+            // Bytt spiller
+            currentPlayer = (currentPlayer + 1) % players.length;
+            updatePlayerHighlight();
+
+            await new Promise(r => setTimeout(r, 500));
+            showMessage(`${players[currentPlayer].name} sin tur. Kast terningen!`);
+
+            updatePlayerPositions();
+
+            rollBtn.disabled = false;
+            isAnimating = false;
+        }
+
+        function updatePlayerHighlight() {
+            players.forEach((_, index) => {
+                const el = document.getElementById(`player${index + 1}-info`);
+                if (el) {
+                    el.classList.toggle('active', index === currentPlayer);
+                }
+            });
+        }
+
+        function updatePlayerPositions() {
+            players.forEach((player, index) => {
+                const el = document.getElementById(`p${index + 1}-pos`);
+                if (el) {
+                    el.textContent = player.position;
+                }
+            });
+        }
+
+        function resetGame() {
+            gameOver = false;
+            gameStarted = false;
+            currentPlayer = 0;
+
+            // Reset alle spillere til start
+            players.forEach(player => {
+                player.position = 1;
+            });
+
+            document.getElementById('dice').textContent = '?';
+            document.getElementById('roll-btn').disabled = false;
+            document.getElementById('add-player-btn').disabled = players.length >= 4;
+
+            renderPlayerList();
+            updatePlayerHighlight();
+            showMessage('Spiller 1 starter! Kast terningen.');
+            drawBoard();
+        }
+
+        canvas.addEventListener('click', rollDice);
+
+        // Initialiser spillet
+        renderPlayerList();
+        drawBoard();
+    </script>
+</body>
+</html>
